@@ -223,17 +223,66 @@ function updateFilterOptions(all) {
     }
 }
 
-// 5. 写真確認（変更なし）
+// 5. 写真確認＋記録情報プレビュー
 window.vImg = (id) => {
     db.transaction("surveys", "readonly").objectStore("surveys").get(id).onsuccess = (e) => {
         const d = e.target.result;
-        if (d && d.photoBlob) {
+        if (!d) return;
+        const showPreview = (imgSrc) => {
+            const esc = (v) => (v || "-").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+            // 計測値がある項目だけ行を生成
+            let measureRows = "";
+            if (d.width)     measureRows += `<tr><td class="lbl">幅・径（E）</td><td class="val">${esc(d.width)} mm</td></tr>`;
+            if (d.extension) measureRows += `<tr><td class="lbl">延長（F）</td><td class="val">${esc(d.extension)} mm</td></tr>`;
+            if (d.height)    measureRows += `<tr><td class="lbl">高さ（G）</td><td class="val">${esc(d.height)} mm</td></tr>`;
+            if (d.angle)     measureRows += `<tr><td class="lbl">角度（H）</td><td class="val">${esc(d.angle)} 度</td></tr>`;
+
+            const html = `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>記録プレビュー</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#000;color:#fff;font-family:sans-serif;padding:12px;padding-bottom:60px;}
+.photo-wrap{width:100%;text-align:center;margin-bottom:14px;background:#111;border-radius:10px;overflow:hidden;}
+.photo-wrap img{max-width:100%;max-height:50vh;object-fit:contain;display:block;margin:0 auto;}
+.info-card{background:#111;border:1px solid #333;border-radius:10px;padding:14px;margin-bottom:12px;}
+.info-card h2{font-size:14px;color:#aaa;margin-bottom:10px;border-bottom:1px solid #333;padding-bottom:6px;}
+table.info{width:100%;border-collapse:collapse;font-size:14px;}
+table.info tr{border-bottom:1px solid #222;}
+table.info td{padding:8px 6px;vertical-align:top;}
+table.info td.lbl{color:#7fb3d8;font-weight:bold;white-space:nowrap;width:40%;}
+table.info td.val{color:#fff;word-break:break-all;}
+.memo-box{background:#1a2a3a;border:1px solid #2980b9;border-radius:8px;padding:10px;color:#fff;font-size:14px;white-space:pre-wrap;word-break:break-all;min-height:32px;margin-top:6px;}
+.btn-close{position:fixed;bottom:12px;left:12px;right:12px;background:#dc3545;color:#fff;border:none;padding:14px;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer;text-align:center;}
+</style></head><body>
+<div class="photo-wrap">${imgSrc ? `<img src="${imgSrc}">` : `<p style="padding:40px;color:#666;">写真なし</p>`}</div>
+<div class="info-card">
+  <h2>📋 記録データ</h2>
+  <table class="info">
+    <tr><td class="lbl">日時</td><td class="val">${esc(d.date)}</td></tr>
+    <tr><td class="lbl">地点（A）</td><td class="val">${esc(d.location)}</td></tr>
+    <tr><td class="lbl">小区分（B）</td><td class="val">${esc(d.subLocation)}</td></tr>
+    <tr><td class="lbl">調査部位（C）</td><td class="val">${esc(d.surveyPart)}</td></tr>
+    <tr><td class="lbl">項目（D）</td><td class="val">${esc(d.item)}</td></tr>
+    ${measureRows}
+    <tr><td class="lbl">緯度</td><td class="val">${esc(d.lat)}</td></tr>
+    <tr><td class="lbl">経度</td><td class="val">${esc(d.lng)}</td></tr>
+    <tr><td class="lbl">方位</td><td class="val">${esc(d.heading)}</td></tr>
+  </table>
+  ${d.memo ? `<h2 style="margin-top:12px;">📝 備考（I）</h2><div class="memo-box">${esc(d.memo)}</div>` : ""}
+</div>
+<button class="btn-close" onclick="window.close()">✕ 閉じる</button>
+</body></html>`;
+
+            const win = window.open("");
+            if (win) win.document.write(html);
+        };
+
+        if (d.photoBlob) {
             const reader = new FileReader();
-            reader.onload = (ev) => {
-                const win = window.open("");
-                win.document.write(`<html><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;height:100vh;"><img src="${ev.target.result}" style="max-width:100%;max-height:100%;"></body></html>`);
-            };
+            reader.onload = (ev) => showPreview(ev.target.result);
             reader.readAsDataURL(d.photoBlob);
+        } else {
+            showPreview(null);
         }
     };
 }

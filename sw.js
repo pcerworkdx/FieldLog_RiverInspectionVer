@@ -1,4 +1,4 @@
-const CACHE_NAME = "fieldlog-v10.0-cache";
+const CACHE_NAME = "fieldlog-v10.1-cache";
 const urlsToCache = [
   "./",
   "index.html",
